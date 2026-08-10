@@ -21,6 +21,7 @@ int main() {
         Stock stock;
         stock.setTicker("TECH" + to_string(i));
         stock.setSector("Technology");
+        stock.setValidate(true);
         stock.setSurprisePct(10.0 - i * 1.0); // 10.0, 9.0, 8.0, ..., -9.0
         allStocks["TECH" + to_string(i)] = stock;
     }
@@ -30,6 +31,7 @@ int main() {
         Stock stock;
         stock.setTicker("HLTH" + to_string(i));
         stock.setSector("Healthcare");
+        stock.setValidate(true);
         stock.setSurprisePct(8.0 - i * 1.0); // 8.0, 7.0, 6.0, ..., -6.0
         allStocks["HLTH" + to_string(i)] = stock;
     }
@@ -39,6 +41,7 @@ int main() {
         Stock stock;
         stock.setTicker("FIN" + to_string(i));
         stock.setSector("Financial");
+        stock.setValidate(true);
         stock.setSurprisePct(15.0 - i * 1.2); // 15.0, 13.8, 12.6, ..., -13.8
         allStocks["FIN" + to_string(i)] = stock;
     }
@@ -48,6 +51,7 @@ int main() {
         Stock stock;
         stock.setTicker("ENRG" + to_string(i));
         stock.setSector("Energy");
+        stock.setValidate(true);
         stock.setSurprisePct(12.0 - i * 1.3); // varying values
         allStocks["ENRG" + to_string(i)] = stock;
     }
@@ -57,6 +61,7 @@ int main() {
         Stock stock;
         stock.setTicker("CONS" + to_string(i));
         stock.setSector("Consumer");
+        stock.setValidate(true);
         stock.setSurprisePct(9.0 - i * 0.8);
         allStocks["CONS" + to_string(i)] = stock;
     }

@@ -1,53 +1,66 @@
-#include "DataLoader.h"
+#include "BootstrapEngine.h"
+#include "GroupManager.h"
 #include "Stock.h"
-#include "Market.h"
-#include "BootstrapEngine_version2.h"
+
+#include <cassert>
+#include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <map>
-using namespace std;
+#include <string>
+
 using namespace fre;
 
+namespace {
+
+Stock makeSyntheticStock(int id, double surprisePct, int eventWindow) {
+    Stock stock;
+    stock.setTicker("SYN" + std::to_string(id));
+    stock.setSector("Synthetic Sector");
+    stock.setSurprisePct(surprisePct);
+
+    const double dailyReturn = surprisePct * 0.0001;
+    Vector prices(1, 100.0);
+    for (int day = 0; day < 2 * eventWindow; ++day) {
+        prices.push_back(prices.back() * std::exp(dailyReturn));
+    }
+
+    Vector marketReturns(2 * eventWindow, 0.0);
+    stock.setadjClosePrices(prices);
+    stock.setValidate(true);
+    stock.calculateAbnormalReturns(marketReturns.begin());
+    return stock;
+}
+
+}  // namespace
+
 int main() {
-    int N = 60; // testing purpose
+    std::srand(42);
 
-    // Map containing all stocks
-    map<string, Stock> allStocks = CreateStocksMap("Russell3000EarningsAnnouncements.csv", "iShares-Russell-3000-ETF_fund.csv");
-    // Map containing only one stock
-    map<string, Stock> oneStock = TestMap();
+    const int eventWindow = 3;
+    std::map<std::string, Stock> stocks;
+    for (int id = 0; id < 15; ++id) {
+        const double surprisePct = 7.0 - id;
+        Stock stock = makeSyntheticStock(id, surprisePct, eventWindow);
+        stocks[stock.getTicker()] = stock;
+    }
 
-    // AddAdjPrice(allStocks, N);
-    AddAdjPrice(oneStock, N);
+    GroupManager groups(stocks);
+    groups.partition();
 
-    Market IWV; 
-
-    // Stock stock = allStocks["WERN"];
-    Stock stock = oneStock["WERN"];
-    vector<double> IWVreturn = IWV.getIWVreturn(stock.getIdx(), N);
-    Vector AR = stock.getAbnormalReturns();
-    Vector CR = stock.getCumulativeReturns();
-    
-    
-    // test BootstrapEngine
-    AddAdjPrice(allStocks, N);
-    
-    GroupManager gm(allStocks);
-    gm.partition();  // 把 allStocks 按 group 分成 beat/meet/miss
-    int B = 40; // number of bootstrap iterations
-    int sampleSize = 30; // number of stocks sampled in each group
-    BootstrapEngine engine(&gm, N, B, sampleSize);
+    BootstrapEngine engine(&groups, eventWindow, 4, 20);
     engine.runSimulation();
- 
-    engine.displayResults();  
-    // name = beatGroup/meetGroup/missGroup/allGroups
-    // default = allGroups
-    string name = "beatGroup";
-    engine.displayResults(cout,"beatGroup");
 
+    const Vector beatCAAR = engine.GetAvgCAAR("Beat");
+    const Vector meetCAAR = engine.GetAvgCAAR("Meet");
+    const Vector missCAAR = engine.GetAvgCAAR("Miss");
 
+    assert(beatCAAR.size() == static_cast<std::size_t>(2 * eventWindow));
+    assert(meetCAAR.size() == beatCAAR.size());
+    assert(missCAAR.size() == beatCAAR.size());
+    assert(beatCAAR.back() > meetCAAR.back());
+    assert(meetCAAR.back() > missCAAR.back());
 
-    //cout << "AR: " << endl << AR <<  endl;
-    //cout << "Cumulative Daily Returns: " << endl << CR;
-    // stock.print();
-    //cout << "Number of stocks loaded: " << oneStock.size() << endl;
+    std::cout << "Bootstrap engine synthetic-data test passed.\n";
     return 0;
 }

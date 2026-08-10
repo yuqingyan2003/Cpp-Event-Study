@@ -1,0 +1,16 @@
+.DS_Store
+.vscode/
+
+# Build outputs
+Main
+*.o
+testMatrix
+testGroupManager
+testBootstrapEngine
+*.dSYM/
+
+# Runtime artifacts
+tempData*
+
+# Credentials
+api_token.txt
